@@ -1,5 +1,9 @@
 # GitHub-native v0.1.7 preparation
 
+Historical record: `v0.1.7` was tagged but never published. The active release
+workflow now targets [the v0.1.8 candidate](github-native-v0.1.8.md); do not
+dispatch the v0.1.7 command below.
+
 The active release workflow now targets v0.1.7. Preparation does not create a tag,
 dispatch the workflow, approve a gate, or publish an artifact. Track preparation
 and pre-publication evidence in the [candidate checklist](v0.1.7-checklist.md)

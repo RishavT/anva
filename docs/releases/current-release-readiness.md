@@ -20,24 +20,27 @@ build-stage bytes before registry or Release mutation. It is not the current
 publication status. The hosted release, digest, attestations, and successful
 post-publication verification are authoritative for publication.
 
-## Current main and v0.1.7 preparation
+## Current main and v0.1.8 preparation
 
-Candidate version defaults are aligned to v0.1.7. See the separate
-[candidate checklist](v0.1.7-checklist.md), [release notes](v0.1.7.md), and
-[publication procedure](github-native-v0.1.7.md). This preparation closes no
+Candidate version defaults are aligned to v0.1.8. See the separate
+[candidate checklist](v0.1.8-checklist.md), [release notes](v0.1.8.md), and
+[publication procedure](github-native-v0.1.8.md). This preparation closes no
 publication or exact-candidate acceptance gate.
 
 Current source contains post-v0.1.6 fixes and documentation. None changes the
 immutable v0.1.6 tag, image, artifacts, risk decision, or operator ledger.
-`v0.1.7` is the next patch/fix-forward version. It is **not published** and has
-no candidate tag, image, decision, approval, or Release until a separately
-reviewed preparation reaches the protected workflow.
+`v0.1.7` was tagged but never published (see the historical sequence below).
+`v0.1.8` is the next patch/fix-forward version. It switches the application
+image base and the MinIO images, upgrades four Python dependencies with fixed
+advisories, and carries the v0.1.7 corrections forward. It is **not published**
+and has no candidate tag, image, decision, approval, or Release until a
+separately reviewed preparation reaches the protected workflow.
 
-| Gate | v0.1.6 evidence | v0.1.7 disposition |
+| Gate | v0.1.6 evidence | v0.1.8 disposition |
 | --- | --- | --- |
 | Candidate identity | Exact `e89b06a` tag/source verified | Pending a future reviewed source and immutable tag |
 | Build and scan | Deterministic build, scan and SBOM jobs succeeded in `33781714974` | Must be generated afresh |
-| Residual risk | Exact digest-bound RishavT decision published and attested | Must not replay v0.1.6 approval |
+| Residual risk | Exact digest-bound RishavT decision published and attested | Must not replay v0.1.6 approval or any v0.1.7 output |
 | Publication | Protected publication and verification succeeded | Pending a future protected release run |
 | Operator acceptance | Drill/signoff `33910747236` completed | Reuse is forbidden if a future release changes the applicable boundary |
 
@@ -63,6 +66,10 @@ reviewed preparation reaches the protected workflow.
 - `v0.1.5` is the published rollback predecessor at source
   `491cdd7830a7f4d6af7140f6a4744f95c80c46a9` and digest
   `sha256:19488230c6f7900cda33bd11adc7f1ad824d23b77ee87fd65ac883cd0dacc725`.
+- `v0.1.7` (`d84432b62b5c7d1390c1b186c0b54e67350fb088`) was tagged but never
+  published. Run `34689314723` failed in `Build and attest` on HIGH/CRITICAL
+  Debian operating-system findings without a Debian fix; the release and
+  verification jobs were skipped. No v0.1.7 GitHub Release exists.
 
 ## Deferred boundary
 

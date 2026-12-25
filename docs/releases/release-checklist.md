@@ -1,7 +1,7 @@
 # MVP-013 release checklist
 
 This checklist records the published v0.1.6 self-hosted MVP boundary. A checked
-item is backed by execution evidence, not documentation alone. Future `v0.1.7`
+item is backed by execution evidence, not documentation alone. Future `v0.1.8`
 preparation must create a new checklist and must not alter or replay v0.1.6
 identities, decisions, approvals, artifacts, or attestations.
 
@@ -113,6 +113,7 @@ identities, decisions, approvals, artifacts, or attestations.
 
 Current `main` contains changes after immutable source `e89b06a`, including the
 operator-finalizer correction and this documentation reconciliation. These
-bytes are not v0.1.6 artifacts. `v0.1.7` is the next patch and remains pending a
+bytes are not v0.1.6 artifacts. `v0.1.7` was tagged but never
+published. `v0.1.8` is the next patch and remains pending a
 new reviewed source/tag, fresh risk decision, protected approvals, artifacts,
 attestations, publication, and post-publication verification.

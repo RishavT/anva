@@ -4,7 +4,7 @@ x-app-build: &app-build
   context: .
   target: runtime
   args:
-    ANVA_VERSION: ${ANVA_VERSION:-0.1.7}
+    ANVA_VERSION: ${ANVA_VERSION:-0.1.8}
     ANVA_REVISION: ${ANVA_REVISION:-unknown}
     ANVA_BUILD_INPUT_SHA256: ${ANVA_BUILD_INPUT_SHA256:-0000000000000000000000000000000000000000000000000000000000000000}
     ANVA_SOURCE: ${ANVA_SOURCE:-https://github.com/rishavt/anva}
@@ -127,7 +127,7 @@ services:
 
   migrate:
     <<: *app-security
-    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.7}
+    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.8}
     build: *app-build
     logging: *bounded-logging
     command: ["python", "-m", "anva.manage", "migrate", "--noinput"]
@@ -139,7 +139,7 @@ services:
 
   api:
     <<: *app-security
-    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.7}
+    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.8}
     build: *app-build
     logging: *bounded-logging
     environment:
@@ -161,7 +161,7 @@ services:
 
   worker:
     <<: *app-security
-    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.7}
+    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.8}
     build: *app-build
     logging: *bounded-logging
     command: ["python", "-m", "anva.entrypoints.worker"]
@@ -178,7 +178,7 @@ services:
 
   github-worker:
     <<: *app-security
-    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.7}
+    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.8}
     build: *app-build
     logging: *bounded-logging
     profiles: ["github"]
@@ -202,7 +202,7 @@ services:
 
   mcp:
     <<: *app-security
-    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.7}
+    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.8}
     build: *app-build
     logging: *bounded-logging
     command:
@@ -232,7 +232,7 @@ services:
 
   mcp-read-only:
     <<: *app-security
-    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.7}
+    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.8}
     build: *app-build
     logging: *bounded-logging
     profiles: ["mcp-test"]
@@ -266,7 +266,7 @@ services:
 
   cli:
     <<: *app-security
-    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.7}
+    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.8}
     build: *app-build
     logging: *bounded-logging
     profiles: ["tools"]
@@ -276,7 +276,7 @@ services:
 
   decommission-cleanup-operator:
     <<: *app-security
-    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.7}
+    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.8}
     build: *app-build
     logging: *bounded-logging
     profiles: ["operations"]
@@ -292,7 +292,7 @@ services:
 
   demo:
     <<: *app-security
-    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.7}
+    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.8}
     build: *app-build
     profiles: ["demo"]
     command: ["anva", "demo"]
@@ -308,7 +308,7 @@ services:
 
   operations-guard:
     <<: *app-security
-    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.7}
+    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.8}
     build: *app-build
     profiles: ["operations"]
     command: ["python", "-m", "anva.operations_safety"]
@@ -391,7 +391,7 @@ services:
 
   backup-manifest:
     <<: *app-security
-    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.7}
+    image: ${ANVA_IMAGE_REPOSITORY:-anva}:${ANVA_VERSION:-0.1.8}
     build: *app-build
     profiles: ["operations"]
     user: "${ANVA_HOST_UID:-1000}:${ANVA_HOST_GID:-1000}"
