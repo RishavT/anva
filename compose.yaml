@@ -84,14 +84,22 @@ services:
       - postgres-data:/var/lib/postgresql/data
 
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-07-23T15-54-02Z@sha256:d249d1fb6966de4d8ad26c04754b545205ff15a62e4fd19ebd0f26fa5baacbc0
+    image: cgr.dev/chainguard/minio:latest@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
+    # The previous image ran as root and existing minio-data volumes are root-owned.
+    user: "0:0"
     logging: *bounded-logging
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${ANVA_MINIO_ROOT_USER:-anva-local}
       MINIO_ROOT_PASSWORD: ${ANVA_MINIO_ROOT_PASSWORD:-anva-local-only}
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:9000/minio/health/live"]
+      test:
+        [
+          "CMD",
+          "bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /minio/health/live HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && IFS= read -r status <&3 && case \"$$status\" in 'HTTP/1.0 200'*|'HTTP/1.1 200'*) exit 0 ;; esac; exit 1",
+        ]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -99,12 +107,12 @@ services:
       - minio-data:/data
 
   minio-init:
-    image: quay.io/minio/mc:RELEASE.2025-07-21T05-28-08Z@sha256:fb8f773eac8ef9d6da0486d5dec2f42f219358bcb8de579d1623d518c9ebd4cc
+    image: cgr.dev/chainguard/minio-client:latest@sha256:6bca8665beeac562caf45207060372e49e24b60a94eded2107d78a10345852c3
     logging: *bounded-logging
     depends_on:
       minio:
         condition: service_healthy
-    entrypoint: ["/bin/sh", "-eu", "-c"]
+    entrypoint: ["/bin/bash", "-eu", "-c"]
     command:
       - >
         mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}";
@@ -350,10 +358,10 @@ services:
 
   backup-objects:
     <<: *app-security
-    image: quay.io/minio/mc:RELEASE.2025-07-21T05-28-08Z@sha256:fb8f773eac8ef9d6da0486d5dec2f42f219358bcb8de579d1623d518c9ebd4cc
+    image: cgr.dev/chainguard/minio-client:latest@sha256:6bca8665beeac562caf45207060372e49e24b60a94eded2107d78a10345852c3
     profiles: ["operations"]
     user: "${ANVA_HOST_UID:-1000}:${ANVA_HOST_GID:-1000}"
-    entrypoint: ["/bin/sh", "-eu", "-c"]
+    entrypoint: ["/bin/bash", "-eu", "-c"]
     command:
       - >
         generation="$${ANVA_BACKUP_GENERATION}";
@@ -440,10 +448,10 @@ services:
 
   restore-objects:
     <<: *app-security
-    image: quay.io/minio/mc:RELEASE.2025-07-21T05-28-08Z@sha256:fb8f773eac8ef9d6da0486d5dec2f42f219358bcb8de579d1623d518c9ebd4cc
+    image: cgr.dev/chainguard/minio-client:latest@sha256:6bca8665beeac562caf45207060372e49e24b60a94eded2107d78a10345852c3
     profiles: ["operations"]
     user: "${ANVA_HOST_UID:-1000}:${ANVA_HOST_GID:-1000}"
-    entrypoint: ["/bin/sh", "-eu", "-c"]
+    entrypoint: ["/bin/bash", "-eu", "-c"]
     command:
       - >
         generation="$${ANVA_BACKUP_GENERATION}";
@@ -506,25 +514,31 @@ services:
       retries: 20
 
   test-minio:
-    image: quay.io/minio/minio:RELEASE.2025-07-23T15-54-02Z@sha256:d249d1fb6966de4d8ad26c04754b545205ff15a62e4fd19ebd0f26fa5baacbc0
+    image: cgr.dev/chainguard/minio:latest@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
     profiles: ["test"]
     command: server /data
     environment:
       MINIO_ROOT_USER: anva-test
       MINIO_ROOT_PASSWORD: anva-test-only
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:9000/minio/health/live"]
+      test:
+        [
+          "CMD",
+          "bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /minio/health/live HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && IFS= read -r status <&3 && case \"$$status\" in 'HTTP/1.0 200'*|'HTTP/1.1 200'*) exit 0 ;; esac; exit 1",
+        ]
       interval: 2s
       timeout: 3s
       retries: 20
 
   test-minio-init:
-    image: quay.io/minio/mc:RELEASE.2025-07-21T05-28-08Z@sha256:fb8f773eac8ef9d6da0486d5dec2f42f219358bcb8de579d1623d518c9ebd4cc
+    image: cgr.dev/chainguard/minio-client:latest@sha256:6bca8665beeac562caf45207060372e49e24b60a94eded2107d78a10345852c3
     profiles: ["test"]
     depends_on:
       test-minio:
         condition: service_healthy
-    entrypoint: ["/bin/sh", "-eu", "-c"]
+    entrypoint: ["/bin/bash", "-eu", "-c"]
     command:
       - >
         mc alias set test http://test-minio:9000 anva-test anva-test-only;

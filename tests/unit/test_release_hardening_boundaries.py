@@ -20,6 +20,54 @@ def _service(name: str) -> dict[str, object]:
 
 
 @pytest.mark.unit
+def test_object_storage_images_are_anonymous_digest_pins_with_image_native_tooling() -> None:
+    server = (
+        "cgr.dev/chainguard/minio:latest@sha256:"
+        "c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7"
+    )
+    client = (
+        "cgr.dev/chainguard/minio-client:latest@sha256:"
+        "6bca8665beeac562caf45207060372e49e24b60a94eded2107d78a10345852c3"
+    )
+    payload = cast(dict[str, object], yaml.safe_load(Path("compose.yaml").read_text()))
+    services = cast(dict[str, dict[str, object]], payload["services"])
+    by_image: dict[str, set[str]] = {server: set(), client: set()}
+    for name, service in services.items():
+        image = str(service.get("image", ""))
+        assert "quay.io/minio" not in image
+        assert "docker.io/minio" not in image
+        if "minio" in image:
+            by_image[image].add(name)
+    assert by_image[server] == {"minio", "test-minio"}
+    assert by_image[client] == {
+        "minio-init",
+        "backup-objects",
+        "restore-objects",
+        "test-minio-init",
+    }
+
+    # The server image ships bash but no curl; probe the same liveness endpoint natively.
+    for name in sorted(by_image[server]):
+        probe = cast(list[str], cast(dict[str, object], services[name]["healthcheck"])["test"])
+        assert probe[:3] == ["CMD", "bash", "-c"]
+        assert "curl" not in probe[3]
+        assert "/dev/tcp/127.0.0.1/9000" in probe[3]
+        assert "GET /minio/health/live HTTP/1.0" in probe[3]
+        assert "'HTTP/1.0 200'*|'HTTP/1.1 200'*) exit 0" in probe[3]
+        assert probe[3].endswith("exit 1")
+    # Existing installations hold root-owned object data written by the previous image.
+    assert services["minio"]["user"] == "0:0"
+    # The client image ships bash but no /bin/sh.
+    for name in sorted(by_image[client]):
+        assert services[name]["entrypoint"] == ["/bin/bash", "-eu", "-c"]
+    fault = cast(
+        dict[str, object], yaml.safe_load(Path("compose.drill.restore-fault.yaml").read_text())
+    )
+    fault_services = cast(dict[str, dict[str, object]], fault["services"])
+    assert fault_services["restore-objects"]["entrypoint"] == ["/bin/bash", "-eu", "-c"]
+
+
+@pytest.mark.unit
 def test_backup_and_restore_jobs_use_application_store_configuration_and_pinned_generation() -> (
     None
 ):

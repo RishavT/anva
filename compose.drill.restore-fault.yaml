@@ -1,5 +1,5 @@
 services:
   restore-objects:
-    entrypoint: ["/bin/sh", "-eu", "-c"]
+    entrypoint: ["/bin/bash", "-eu", "-c"]
     command:
       - "printf '%s\\n' DRILL_OBJECT_RESTORE_FAULT >&2; exit 44"
