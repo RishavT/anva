@@ -137,8 +137,8 @@ def test_runtime_image_owns_fresh_canonical_volume_seed_path() -> None:
     )
     services = cast(dict[str, dict[str, object]], compose["services"])
 
-    assert "groupadd --gid 10001 anva" in dockerfile
-    assert "useradd --uid 10001 --gid anva" in dockerfile
+    assert "addgroup -g 10001 anva" in dockerfile
+    assert "adduser -u 10001 -G anva" in dockerfile
     assert "mkdir -p /app/acceptance/canonical" in dockerfile
     assert "chmod 01777 /app/acceptance/canonical" in dockerfile
     assert "chown -R anva:anva /app" in dockerfile

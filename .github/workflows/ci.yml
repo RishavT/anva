@@ -39,7 +39,7 @@ jobs:
           export ANVA_VERSION
           ANVA_VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
           docker compose -f compose.yaml -f compose.acceptance.yaml build acceptance-product-start
-          compose_plugin="$(docker info --format '{{range .ClientInfo.Plugins}}{{if eq .Name "compose"}}{{.Path}}{{end}}{{end}}')"
+          docker build --target docker-test --tag anva-tests-docker-test:latest .
           socket_gid="$(stat -c %g /var/run/docker.sock)"
           docker run --rm \
             --user "$(id -u):$(id -g)" \
@@ -49,11 +49,9 @@ jobs:
             --env ANVA_IMAGE_REPOSITORY=anva \
             --env ANVA_VERSION \
             --volume /var/run/docker.sock:/var/run/docker.sock \
-            --volume /usr/bin/docker:/usr/bin/docker:ro \
-            --volume "$compose_plugin":/usr/lib/docker/cli-plugins/docker-compose:ro \
             --volume "$GITHUB_WORKSPACE":"$GITHUB_WORKSPACE" \
             --workdir "$GITHUB_WORKSPACE" \
-            anva-tests-test:latest \
+            anva-tests-docker-test:latest \
             pytest \
               --basetemp "$GITHUB_WORKSPACE/.ci-artifacts/acceptance-permissions-${GITHUB_RUN_ID}" \
               -q tests/integration/test_acceptance_uid_permissions.py

@@ -1,34 +1,30 @@
 # syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 FROM ghcr.io/astral-sh/uv:0.8.13@sha256:4de5495181a281bc744845b9579acf7b221d6791f99bcc211b9ec13f417c2853 AS uv
 
-FROM python:3.12-slim-trixie@sha256:7a8b475003c4fe15a2cd4e55e5cfc2f3560bdc9333d624f24cdd6d4340fd7a17 AS base
+FROM docker:29.10.2-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439 AS docker-cli
+
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS base
 
 ARG SOURCE_DATE_EPOCH=1756684800
-ARG DEBIAN_SNAPSHOT=20260827T000000Z
-ARG OPENSSL_DEBIAN_VERSION=3.5.7-1~deb13u2
+ARG ALPINE_BUSYBOX_VERSION=1.38.0-r13
+ARG ALPINE_SQLITE_VERSION=3.54.1-r1
+ARG ALPINE_KRB5_VERSION=1.22.5-r0
 
-RUN printf '%s\n' \
-       "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT}/ trixie main" \
-       "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}/ trixie-security main" \
-       > /etc/apt/sources.list.d/debian.sources.list \
-    && rm -f /etc/apt/sources.list.d/debian.sources \
-    && apt-get update \
-    && for package in libssl3t64 openssl openssl-provider-legacy; do \
-         apt-cache madison "${package}" | awk '{print $3}' \
-           | grep --fixed-strings --line-regexp "${OPENSSL_DEBIAN_VERSION}"; \
+RUN apk add --no-cache \
+       "busybox=${ALPINE_BUSYBOX_VERSION}" \
+       "busybox-binsh=${ALPINE_BUSYBOX_VERSION}" \
+       "ssl_client=${ALPINE_BUSYBOX_VERSION}" \
+       "sqlite-libs=${ALPINE_SQLITE_VERSION}" \
+       "krb5-libs=${ALPINE_KRB5_VERSION}" \
+    && for package in busybox busybox-binsh ssl_client; do \
+         apk list --installed "${package}" \
+           | grep -q "^${package}-${ALPINE_BUSYBOX_VERSION} "; \
        done \
-    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-       "libssl3t64=${OPENSSL_DEBIAN_VERSION}" \
-       "openssl=${OPENSSL_DEBIAN_VERSION}" \
-       "openssl-provider-legacy=${OPENSSL_DEBIAN_VERSION}" \
-    && for package in libssl3t64 openssl openssl-provider-legacy; do \
-         test "$(dpkg-query -W -f='${Version}' "${package}")" = "${OPENSSL_DEBIAN_VERSION}"; \
-       done \
-    && rm -rf /var/lib/apt/lists/* \
-       /var/cache/ldconfig/aux-cache \
-       /var/log/apt/history.log \
-       /var/log/apt/term.log \
-       /var/log/dpkg.log
+    && apk list --installed sqlite-libs \
+         | grep -q "^sqlite-libs-${ALPINE_SQLITE_VERSION} " \
+    && apk list --installed krb5-libs \
+         | grep -q "^krb5-libs-${ALPINE_KRB5_VERSION} " \
+    && rm -f /var/log/apk.log
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -39,8 +35,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} \
     PATH="/app/.venv/bin:${PATH}"
 
-RUN groupadd --gid 10001 anva \
-    && useradd --uid 10001 --gid anva --create-home --home-dir /home/anva anva
+RUN addgroup -g 10001 anva \
+    && adduser -u 10001 -G anva -h /home/anva -D anva
 
 WORKDIR /app
 COPY --from=uv /uv /uvx /bin/
@@ -88,14 +84,10 @@ CMD ["gunicorn", "anva.config.wsgi:application", "--bind=0.0.0.0:8000", "--acces
 
 FROM base AS test
 USER root
-RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-       make=4.4.1-2 \
-    && rm -rf /var/lib/apt/lists/* \
-       /var/cache/ldconfig/aux-cache \
-       /var/log/apt/history.log \
-       /var/log/apt/term.log \
-       /var/log/dpkg.log
+RUN apk add --no-cache \
+       bash=5.3.9-r2 \
+       make=4.4.1-r4 \
+    && rm -f /var/log/apk.log
 COPY src ./src
 COPY contracts ./contracts
 COPY packages/anva-skills ./packages/anva-skills
@@ -108,8 +100,12 @@ CMD ["pytest"]
 
 FROM test AS browser-test
 USER root
-RUN apt-get update \
-    && apt-get install --yes --no-install-recommends chromium chromium-driver \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache chromium chromium-chromedriver \
+    && rm -f /var/log/apk.log
 USER 10001:10001
 CMD ["pytest", "-m", "browser"]
+
+FROM test AS docker-test
+COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose \
+    /usr/local/libexec/docker/cli-plugins/docker-compose
