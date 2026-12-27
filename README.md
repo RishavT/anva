@@ -222,12 +222,15 @@ and [backup/restore](docs/runbooks/backup-and-restore.md) runbooks before using
 these beyond local evaluation. Use the GitHub-native release assets and
 digest-addressed GHCR image only after completing the verification steps in the
 install runbook; source-checkout installation remains available as a fallback.
-See the [v0.1.6 release notes](docs/releases/v0.1.6.md), [compatibility
+The current published release is `v0.1.8`, image
+`ghcr.io/rishavt/anva@sha256:1d9fb3651f88432edb847d747a51840b99026a1e20a46505d7f428e1757ae30d`.
+See the [v0.1.8 release notes](docs/releases/v0.1.8.md), [compatibility
 matrix](docs/releases/compatibility.md), and [current readiness
 audit](docs/releases/current-release-readiness.md) for the exact published
-identity, completed operator gate, limitations, and the separate `v0.1.8`
-fix-forward preparation boundary (`v0.1.7` was tagged but never published). Published `v0.1.5` remains the verified
-rollback predecessor where schema compatibility permits it.
+identity, evidence, and known limits. Published `v0.1.6` ([notes](docs/releases/v0.1.6.md))
+is the verified rollback predecessor where schema compatibility permits it, and
+its completed operator gate is not carried over to v0.1.8. `v0.1.7` was tagged
+but never published.
 
 After a test or drill, remove only the named task project with `make test-down`
 or `COMPOSE_PROJECT=<exact-project> make uninstall-clean`; inspect the resolved

@@ -1,13 +1,21 @@
 # Install, upgrade, rollback, and uninstall
 
-This runbook covers the GitHub-native `v0.1.6` installation path and the
+This runbook covers the GitHub-native `v0.1.8` installation path and the
 source-checkout fallback. The commands become usable only after the protected
 release workflow publishes and verifies the exact tag, assets, attestations,
-immutable GHCR image, and install lifecycle. That publication completed in run
-`33781714974`; the separate human gate completed in operator-signoff run
-`33910747236`.
+immutable GHCR image, and install lifecycle. For v0.1.8 that publication
+completed in run `52105632795`. The published image is
+`ghcr.io/rishavt/anva@sha256:1d9fb3651f88432edb847d747a51840b99026a1e20a46505d7f428e1757ae30d`
+and the install bundle `anva-install-0.1.8.tar.gz` has SHA-256
+`988a8f93112ceb63d6817f5be46bef0dc6a33e7554012ee23ef22736769d2d57`; the commands
+below derive and verify both rather than trusting this text.
 
-## GitHub-native v0.1.6 installation
+Published v0.1.6 (publication run `33781714974`, operator-signoff run
+`33910747236`) is the rollback predecessor. Its human operator signoff covers
+v0.1.6 only; no v0.1.8 operator-signoff run exists. `v0.1.7` was tagged but never
+published and cannot be installed.
+
+## GitHub-native v0.1.8 installation
 
 Install Docker Engine with the Compose v2 plugin, GitHub CLI, `jq`, and standard
 `sha256sum` and `tar` utilities. Public release asset download and checksum
@@ -16,9 +24,9 @@ so authenticate `gh` (for example, with `gh auth login` or a scoped `GH_TOKEN`)
 before verifying standard build-provenance for every downloaded asset:
 
 ```sh
-gh release download v0.1.6 --repo rishavt/anva --dir anva-v0.1.6
-(cd anva-v0.1.6 && sha256sum --check SHA256SUMS)
-for artifact in anva-v0.1.6/*; do
+gh release download v0.1.8 --repo rishavt/anva --dir anva-v0.1.8
+(cd anva-v0.1.8 && sha256sum --check SHA256SUMS)
+for artifact in anva-v0.1.8/*; do
   gh attestation verify "$artifact" --repo rishavt/anva
 done
 ```
@@ -29,9 +37,9 @@ supplemental predicate's GitHub signature, signer workflow, subject digest, and
 exact tag, commit, and release-version fields all verify:
 
 ```sh
-ANVA_SOURCE_COMMIT="$(jq -er '.source_commit' anva-v0.1.6/release-manifest.json)"
-ANVA_SOURCE_TAG=v0.1.6
-ANVA_SOURCE_VERSION=0.1.6
+ANVA_SOURCE_COMMIT="$(jq -er '.source_commit' anva-v0.1.8/release-manifest.json)"
+ANVA_SOURCE_TAG=v0.1.8
+ANVA_SOURCE_VERSION=0.1.8
 ANVA_SOURCE_PREDICATE_TYPE=https://github.com/RishavT/anva/attestations/source/v1
 verify_source_binding() {
   gh attestation verify "$1" --repo rishavt/anva \
@@ -50,7 +58,7 @@ verify_source_binding() {
         | select(.verificationResult.statement.predicate["version"] == $version))
         | length > 0'
 }
-for artifact in anva-v0.1.6/*; do
+for artifact in anva-v0.1.8/*; do
   verify_source_binding "$artifact"
 done
 ```
@@ -63,12 +71,12 @@ Compose file:
 ```sh
 ANVA_RELEASE_IMAGE="$(jq -er \
   '.image.reference | select(test("^ghcr\\.io/rishavt/anva@sha256:[0-9a-f]{64}$"))' \
-  anva-v0.1.6/release-manifest.json)"
+  anva-v0.1.8/release-manifest.json)"
 export ANVA_RELEASE_IMAGE
 gh attestation verify "oci://${ANVA_RELEASE_IMAGE}" --repo rishavt/anva
 verify_source_binding "oci://${ANVA_RELEASE_IMAGE}"
 docker pull "${ANVA_RELEASE_IMAGE}"
-docker tag "${ANVA_RELEASE_IMAGE}" ghcr.io/rishavt/anva:0.1.6
+docker tag "${ANVA_RELEASE_IMAGE}" ghcr.io/rishavt/anva:0.1.8
 ```
 
 Extract the already verified install bundle, make local configuration explicit,
@@ -76,12 +84,12 @@ and start without allowing a source rebuild to replace the verified image:
 
 ```sh
 mkdir anva-install
-tar -xzf anva-v0.1.6/anva-install-0.1.6.tar.gz -C anva-install
-cd anva-install/anva-0.1.6
+tar -xzf anva-v0.1.8/anva-install-0.1.8.tar.gz -C anva-install
+cd anva-install/anva-0.1.8
 cp .env.example .env
 # Replace local-only credentials before any non-development deployment.
 export ANVA_IMAGE_REPOSITORY=ghcr.io/rishavt/anva
-export ANVA_VERSION=0.1.6
+export ANVA_VERSION=0.1.8
 docker compose config --quiet
 docker compose up --no-build --wait
 ```
@@ -219,6 +227,13 @@ an incompatible or partially applied migration, stop all writers and restore
 the database and object store from the same pre-upgrade recovery point. Do not
 mix a new database snapshot with old object data, or the reverse. See
 [Backup and restore](backup-and-restore.md).
+
+For v0.1.8 the previously verified digest is published v0.1.6,
+`ghcr.io/rishavt/anva@sha256:916ea866ac290af35b5e97a6bd875fb365b832cb171284cf701a128b5ea524fb`.
+The v0.1.8 lifecycle lane exercised the upgrade from v0.1.6 and a paired
+rollback. The [v0.1.8 notes](../releases/v0.1.8.md) treat object-storage
+rollback to the older MinIO server as a paired database/object restore, not an
+in-place downgrade.
 
 ## Uninstall while preserving data
 

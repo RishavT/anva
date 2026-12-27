@@ -1,6 +1,26 @@
 # Current release readiness
 
-## Published v0.1.6
+## Published v0.1.8 (current)
+
+Anva `v0.1.8` is the current published release and is immutable:
+
+- tag/source: `v0.1.8` / `8573d8d6bc487825be1da94cca862f513f08a7a7`;
+- image: `ghcr.io/rishavt/anva@sha256:1d9fb3651f88432edb847d747a51840b99026a1e20a46505d7f428e1757ae30d`;
+- protected release run: [52105632795](https://github.com/RishavT/anva/actions/runs/52105632795),
+  all four jobs succeeded, with three `release` environment approvals by RishavT;
+- published 2026-12-27T12:37:26Z and marked Latest, with 12 public assets
+  (checksums, SBOMs, scans, risk decision and attestations);
+- the exact risk proposal found zero vulnerabilities at every severity in the
+  canonical image, so the published decision accepts an empty list (expiry
+  2027-01-26);
+- no v0.1.8 operator drill or operator-signoff run exists; the v0.1.6 signoff
+  below is not reused.
+
+See the [release notes and known limits](v0.1.8.md), the
+[checklist](v0.1.8-checklist.md) (two items remain unchecked, with reasons), and
+the [publication record](github-native-v0.1.8.md).
+
+## Published v0.1.6 (historical, rollback predecessor)
 
 Anva `v0.1.6` is published and immutable:
 
@@ -20,29 +40,22 @@ build-stage bytes before registry or Release mutation. It is not the current
 publication status. The hosted release, digest, attestations, and successful
 post-publication verification are authoritative for publication.
 
-## Current main and v0.1.8 preparation
+## v0.1.8 gate disposition
 
-Candidate version defaults are aligned to v0.1.8. See the separate
-[candidate checklist](v0.1.8-checklist.md), [release notes](v0.1.8.md), and
-[publication procedure](github-native-v0.1.8.md). This preparation closes no
-publication or exact-candidate acceptance gate.
-
-Current source contains post-v0.1.6 fixes and documentation. None changes the
-immutable v0.1.6 tag, image, artifacts, risk decision, or operator ledger.
+Version defaults on `main` are 0.1.8. Documentation added after the tag does not
+change the immutable v0.1.8 or v0.1.6 tags, images, artifacts or risk decisions.
 `v0.1.7` was tagged but never published (see the historical sequence below).
-`v0.1.8` is the next patch/fix-forward version. It switches the application
-image base and the MinIO images, upgrades four Python dependencies with fixed
-advisories, and carries the v0.1.7 corrections forward. It is **not published**
-and has no candidate tag, image, decision, approval, or Release until a
-separately reviewed preparation reaches the protected workflow.
+v0.1.8 switched the application image base and the MinIO images, upgraded the
+Python dependencies with fixed advisories, removed the base image's pip, and
+carried the v0.1.7 corrections forward.
 
-| Gate | v0.1.6 evidence | v0.1.8 disposition |
+| Gate | v0.1.6 evidence | v0.1.8 evidence |
 | --- | --- | --- |
-| Candidate identity | Exact `e89b06a` tag/source verified | Pending a future reviewed source and immutable tag |
-| Build and scan | Deterministic build, scan and SBOM jobs succeeded in `33781714974` | Must be generated afresh |
-| Residual risk | Exact digest-bound RishavT decision published and attested | Must not replay v0.1.6 approval or any v0.1.7 output |
-| Publication | Protected publication and verification succeeded | Pending a future protected release run |
-| Operator acceptance | Drill/signoff `33910747236` completed | Reuse is forbidden if a future release changes the applicable boundary |
+| Candidate identity | Exact `e89b06a` tag/source verified | Exact `8573d8d` tag/source (PR #181) |
+| Build and scan | Deterministic build, scan and SBOM jobs succeeded in `33781714974` | Generated afresh in `52105632795` |
+| Residual risk | Exact digest-bound RishavT decision published and attested | Empty finding list; no v0.1.6 approval or v0.1.7 output replayed |
+| Publication | Protected publication and verification succeeded | Protected publication and verification succeeded in `52105632795` |
+| Operator acceptance | Drill/signoff `33910747236` completed | No v0.1.8 drill or signoff; local breadth, assurance and lifecycle lanes are recorded in the checklist |
 
 ## Historical release sequence
 
@@ -70,10 +83,11 @@ separately reviewed preparation reaches the protected workflow.
   published. Run `34689314723` failed in `Build and attest` on HIGH/CRITICAL
   Debian operating-system findings without a Debian fix; the release and
   verification jobs were skipped. No v0.1.7 GitHub Release exists.
+- `v0.1.6` is the published rollback predecessor of v0.1.8 (identity above).
 
 ## Deferred boundary
 
 Issues #37–#40 remain legitimate post-MVP work for session re-entry, external
 object-store recovery, durable observability, and managed deployment. Issue #49
 retains a correctness-preserving performance follow-up and the unchanged 250 ms
-p95 target. None is represented as completed by v0.1.6.
+p95 target. None is represented as completed by v0.1.6 or v0.1.8.

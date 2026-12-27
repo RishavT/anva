@@ -1,7 +1,7 @@
 # GitHub-native v0.1.6 release
 
 This is the immutable v0.1.6 procedure and publication record. The active workflow
-now targets [the separately prepared v0.1.8 candidate](github-native-v0.1.8.md);
+now targets [the separately published v0.1.8 release](github-native-v0.1.8.md);
 the intermediate [v0.1.7 candidate](github-native-v0.1.7.md) was tagged but never published.
 Commands and exact identities below remain historical v0.1.6 instructions.
 
