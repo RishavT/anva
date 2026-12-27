@@ -1,9 +1,11 @@
 # Compatibility matrix
 
-Status: published `v0.1.6` compatibility declarations. Technical publication,
-post-publication lifecycle verification, and the separate operator drill passed.
+Status: published `v0.1.6` compatibility declarations, with the published
+`v0.1.8` changes listed under [v0.1.8 changes](#v018-changes). For v0.1.6,
+technical publication, post-publication lifecycle verification, and the separate
+operator drill passed.
 
-The public product binds to tag `v0.1.6`, source
+The table below is the v0.1.6 record. That release binds to tag `v0.1.6`, source
 `e89b06aed8207cc32eee0eeebde4a2731f0c0203`, and immutable image
 `ghcr.io/rishavt/anva@sha256:916ea866ac290af35b5e97a6bd875fb365b832cb171284cf701a128b5ea524fb`;
 release run `33781714974` verified its download and install lifecycle, and
@@ -44,9 +46,34 @@ image-risk decision.
   schema boundary is compatible. Migration `core.0019` remains the internal
   pre-MVP-013 rehearsal source.
 - `v0.1.7` was tagged but never published and has no compatibility claim.
-  `v0.1.8` is the next fix-forward patch. It has no compatibility claim until a
-  separately reviewed candidate tests the current server against the v0.1.6
-  skill/package boundary and documents any intentional incompatibility.
+
+## v0.1.8 changes
+
+Published `v0.1.8` (source `8573d8d6bc487825be1da94cca862f513f08a7a7`, image
+`ghcr.io/rishavt/anva@sha256:1d9fb3651f88432edb847d747a51840b99026a1e20a46505d7f428e1757ae30d`,
+release run `52105632795`) changes these rows and leaves the rest of the
+contract as declared above:
+
+- Python: still `>=3.12,<3.13`; the runtime image base is now digest-pinned
+  `python:3.12-alpine` (musl) instead of Debian, and it ships without pip.
+- Django: locked at 5.2.20. The exact canonical-image scan lists zero
+  vulnerabilities at every severity, and the source scan classification passed
+  with one LOW misconfiguration (DS026). The Django findings recorded above are
+  v0.1.6 evidence.
+- Object storage: Compose-managed MinIO is now the digest-pinned Chainguard
+  build. The lifecycle lane opened a v0.1.6 MinIO volume with it and read
+  identical object hashes (two objects, single drive). External object-store
+  backup remains unsupported and unverified.
+- MCP contract version `1`, context packet schema version `1` and portable skill
+  version `1.0.0` are unchanged; the 1.0.0 skill archives were republished with
+  v0.1.8. No separate cross-version test of the v0.1.6 skill archives against a
+  v0.1.8 server was run.
+- Upgrade and rollback: the lifecycle lane passed an upgrade from published
+  v0.1.6 and a paired rollback. v0.1.6 is the rollback predecessor of v0.1.8.
+- Licence: v0.1.8 onward is under MITNC-1.1; earlier releases keep their terms.
+
+Host Docker, Compose, Codex, Claude Code and browser versions were not
+re-declared for v0.1.8; the table's exact versions remain v0.1.6 evidence.
 
 ## Deployment compatibility
 

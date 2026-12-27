@@ -34,7 +34,10 @@ manifest bytes were generated. This does not mean that v0.1.6 remained unpublish
 Protected run `33781714974`, the immutable `v0.1.6` tag, the GHCR
 digest, the GitHub Release, attestations, and post-publication verification are
 the separate publication record. Do not rewrite the build-stage field after the
-fact or falsify the generator/schema contract.
+fact or falsify the generator/schema contract. The same semantics apply to the
+published v0.1.8 manifest, whose publication record is protected run
+`52105632795`, the immutable `v0.1.8` tag and GHCR digest
+`sha256:1d9fb3651f88432edb847d747a51840b99026a1e20a46505d7f428e1757ae30d`.
 
 `release-build` obtains the runtime image from the Compose `api` build definition
 through BuildKit Bake and requires the Docker exporter to rewrite layer timestamps

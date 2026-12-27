@@ -1,6 +1,7 @@
 # MVP-013 requirement-to-evidence matrix
 
-This is the current audit index for the published self-hosted v0.1.6 boundary.
+This is the audit index for the published self-hosted v0.1.6 boundary; the
+later published v0.1.8 is covered under "Fix-forward boundary" below.
 Execution evidence remains in the linked runs/issues and checksummed local
 roots; this document does not turn prose into evidence.
 
@@ -47,5 +48,10 @@ roots; this document does not turn prose into evidence.
 
 Current source is a post-v0.1.6 descendant. Its documentation and finalizer
 corrections do not change the immutable release above. `v0.1.7` was tagged but
-never published. `v0.1.8` is the next patch; it remains pending fresh source/tag identity, scans, risk decision,
-approvals, artifacts, attestations, publication, and install verification.
+never published. `v0.1.8` is the published fix-forward patch: source
+`8573d8d6bc487825be1da94cca862f513f08a7a7`, image
+`ghcr.io/rishavt/anva@sha256:1d9fb3651f88432edb847d747a51840b99026a1e20a46505d7f428e1757ae30d`,
+release run [52105632795](https://github.com/RishavT/anva/actions/runs/52105632795).
+This matrix was not re-executed row by row for v0.1.8. Its v0.1.8 evidence,
+including the two items left unchecked and the absence of a v0.1.8 operator
+drill, is indexed in [the v0.1.8 checklist](v0.1.8-checklist.md).

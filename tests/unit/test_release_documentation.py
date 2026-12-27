@@ -1,4 +1,4 @@
-"""Contracts for v0.1.6 release and installation guidance."""
+"""Contracts for published v0.1.8/v0.1.6 release and installation guidance."""
 
 from __future__ import annotations
 
@@ -26,21 +26,46 @@ HISTORICAL_REPAIR = ROOT / ".github" / "workflows" / "release-metadata-repair.ym
 V012_NOTES = ROOT / "docs" / "releases" / "v0.1.2.md"
 V013_NOTES = ROOT / "docs" / "releases" / "v0.1.3.md"
 V014_NOTES = ROOT / "docs" / "releases" / "v0.1.4.md"
+V018_NOTES = ROOT / "docs" / "releases" / "v0.1.8.md"
+V018_CHECKLIST = ROOT / "docs" / "releases" / "v0.1.8-checklist.md"
+V018_PROCEDURE = ROOT / "docs" / "releases" / "github-native-v0.1.8.md"
+V018_SOURCE = "8573d8d6bc487825be1da94cca862f513f08a7a7"
+V018_IMAGE = (
+    "ghcr.io/rishavt/anva@sha256:1d9fb3651f88432edb847d747a51840b99026a1e20a46505d7f428e1757ae30d"
+)
+V018_RUN = "52105632795"
+V018_BUNDLE_SHA256 = "988a8f93112ceb63d6817f5be46bef0dc6a33e7554012ee23ef22736769d2d57"
+V016_IMAGE = (
+    "ghcr.io/rishavt/anva@sha256:916ea866ac290af35b5e97a6bd875fb365b832cb171284cf701a128b5ea524fb"
+)
 
 
-def test_candidate_workflow_keeps_published_v016_install_guidance() -> None:
+def test_workflow_and_install_guidance_target_published_v018() -> None:
     workflow = WORKFLOW.read_text(encoding="utf-8")
+    install = INSTALL.read_text(encoding="utf-8")
     for document in (INSTALL, RELEASE, READINESS, NOTES):
         text = document.read_text(encoding="utf-8")
         assert "v0.1.6" in text
     assert "ANVA_VERSION: 0.1.8" in workflow
     assert "default: v0.1.8" in workflow
     assert "group: release-v0.1.8" in workflow
-    assert "ANVA_SOURCE_VERSION=0.1.6" in INSTALL.read_text(encoding="utf-8")
-    assert "anva-install-0.1.6.tar.gz" in INSTALL.read_text(encoding="utf-8")
+    assert "ANVA_SOURCE_VERSION=0.1.8" in install
+    assert "anva-install-0.1.8.tar.gz" in install
+    for value in (V018_IMAGE, V018_RUN, V018_BUNDLE_SHA256, V016_IMAGE):
+        assert value in install
+    for stale in (
+        "ANVA_SOURCE_VERSION=0.1.6",
+        "anva-install-0.1.6.tar.gz",
+        "gh release download v0.1.6",
+        "export ANVA_VERSION=0.1.6",
+    ):
+        assert stale not in install
+    normalized = " ".join(install.split())
+    assert "no v0.1.8 operator-signoff run exists" in normalized
+    assert "tagged but never published" in normalized
 
 
-def test_published_v016_records_are_current_and_prepare_v018_fix_forward() -> None:
+def test_published_v016_records_are_retained_and_v018_is_recorded_as_published() -> None:
     source = "e89b06aed8207cc32eee0eeebde4a2731f0c0203"
     image = (
         "ghcr.io/rishavt/anva@sha256:"
@@ -58,7 +83,26 @@ def test_published_v016_records_are_current_and_prepare_v018_fix_forward() -> No
         text = " ".join(document.read_text(encoding="utf-8").split())
         assert "v0.1.8" in text, f"{document.name} lacks the fix-forward version"
         assert "`v0.1.7` is the next" not in text
+        assert "`v0.1.8` is the next" not in text
+        assert "is `v0.1.8` (`v0.1.7`" not in text
+        assert "fix-forward preparation boundary" not in text
         assert "tagged but never published" in text
+    for document in (README, READINESS, COMPATIBILITY, MATRIX):
+        text = document.read_text(encoding="utf-8")
+        assert V018_IMAGE in text, f"{document.name} lacks the published v0.1.8 digest"
+    for document in (READINESS, COMPATIBILITY, MATRIX, MANIFEST_GUIDE):
+        text = document.read_text(encoding="utf-8")
+        assert V018_RUN in text, f"{document.name} lacks the v0.1.8 release run"
+    for document in (CHECKLIST, MVP_SUMMARY):
+        text = " ".join(document.read_text(encoding="utf-8").split())
+        assert "published on 2026-12-27" in text
+    readiness = " ".join(READINESS.read_text(encoding="utf-8").split())
+    assert "## Published v0.1.8 (current)" in readiness
+    assert "## Published v0.1.6 (historical, rollback predecessor)" in readiness
+    assert V018_SOURCE in readiness
+    assert "It is **not published**" not in readiness
+    assert "Pending a future protected release run" not in readiness
+    assert "no v0.1.8 operator drill or operator-signoff run exists" in readiness
     assert "12 public assets" in NOTES.read_text(encoding="utf-8")
 
 
@@ -175,14 +219,15 @@ def test_runtime_build_and_compose_defaults_agree_on_v018() -> None:
         assert "ANVA_VERSION:-0.1.8" in text
 
 
-def test_v018_candidate_records_are_pending_and_do_not_replay_old_approval() -> None:
-    notes = (ROOT / "docs/releases/v0.1.8.md").read_text()
-    checklist = (ROOT / "docs/releases/v0.1.8-checklist.md").read_text()
-    procedure = (ROOT / "docs/releases/github-native-v0.1.8.md").read_text()
-    assert "candidate preparation" in notes
-    assert "pending" in notes
+def test_v018_records_are_published_and_do_not_replay_old_approval() -> None:
+    raw_notes = V018_NOTES.read_text(encoding="utf-8")
+    notes = " ".join(raw_notes.split())
+    procedure = " ".join(V018_PROCEDURE.read_text(encoding="utf-8").split())
+    assert "Status: published 2026-12-27 and verified" in notes
+    assert "Status: candidate preparation" not in notes
+    assert "They are pending for this version" not in notes
     assert "No v0.1.6 risk decision or approval authorizes v0.1.8" in notes
-    assert "nothing from the failed v0.1.7 run may be replayed" in " ".join(notes.split())
+    assert "nothing from the failed v0.1.7 run may be replayed" in notes
     for change in (
         "python:3.12-alpine",
         "cgr.dev/chainguard/minio",
@@ -191,13 +236,77 @@ def test_v018_candidate_records_are_pending_and_do_not_replay_old_approval() -> 
         "#178",
         "Django 5.2.13 to 5.2.20",
     ):
-        assert change in " ".join(notes.split())
-    assert "- [x]" not in checklist
+        assert change in notes
+    for document in (notes, procedure):
+        for value in (
+            V018_SOURCE,
+            V018_IMAGE,
+            V018_RUN,
+            "2026-12-27T12:37:26Z",
+            "12 public assets",
+            "accepts an empty list",
+            "2027-01-26",
+        ):
+            assert value in document
+    for value in (
+        "## Publication record",
+        "## Known limits",
+        V018_BUNDLE_SHA256,
+        "a2cca03c7770c6fc98f39528ae21812878cdd6e716428f307c944b77485ff3f3",
+        "52102073807",
+        "52103760286",
+        "DS026",
+        "only the moving `latest` tag is public",
+        "fail closed",
+        "did not analyse the Go binaries",
+        "final release",
+        "No v0.1.8 operator drill or operator-signoff run exists",
+        "#49",
+        V016_IMAGE,
+    ):
+        assert value in notes
+    assert '-f tag=v0.1.8 -f source_commit="$ANVA_SOURCE_COMMIT"' in procedure
+    assert "consumer install guidance now points at v0.1.8" in procedure
+    assert "consumer install guidance continues" not in procedure
+    assert "published v0.1.6" in procedure
+    assert V016_IMAGE in procedure
+
+
+def test_v018_checklist_checks_only_evidenced_items_and_keeps_lane_bindings_apart() -> None:
+    raw = V018_CHECKLIST.read_text(encoding="utf-8")
+    checklist = " ".join(raw.split())
+    items = [line for line in raw.splitlines() if line.startswith("- [")]
+    checked = [line for line in items if line.startswith("- [x]")]
+    unchecked = [line for line in items if line.startswith("- [ ]")]
+    assert len(items) == 10
+    assert len(checked) == 8
+    assert [line.split("] ", 1)[1] for line in unchecked] == [
+        "Complete secret-canary, tenant/revocation isolation and applicable operator reviews.",
+        "Index one canonical evidence root and confirm task-scoped cleanup.",
+    ]
     assert "all 31 committed public acceptance cases" in checklist
     assert "context-free manual assurance review" in checklist
-    assert '-f tag=v0.1.8 -f source_commit="$ANVA_SOURCE_COMMIT"' in procedure
-    assert "consumer install guidance continues" in procedure
-    assert "published v0.1.6" in procedure
+    for value in (
+        V018_SOURCE,
+        V018_IMAGE,
+        V018_RUN,
+        V018_BUNDLE_SHA256,
+        "52102073807",
+        "52103760286",
+        "sha256:e7de32b14ea19e97fc8ada5777245d3412de23241d8cf0dd413d05c937dc3a9c",
+        "29cec5a8a169487580f4b9bd33dc2421b52d8e1996e036b3ebfaebb43e006df9",
+        "9971f049ae84c453372cacd00f6e48a21b23616b530e1101f5faccbe85d76987",
+        "It is not 31 ingestions or 31 assurance reviews",
+        "not a signed or third-party audit",
+        "Not run as a separate campaign for v0.1.8",
+        "No v0.1.8 operator drill or operator-signoff run exists",
+        "18/18 row hashes",
+        "small-scale evidence",
+        "accepts an empty list",
+        "tagged but never published",
+        V016_IMAGE,
+    ):
+        assert value in checklist
 
 
 def test_v017_records_are_retained_as_tagged_but_unpublished_history() -> None:
@@ -252,14 +361,15 @@ def test_release_rollback_uses_exact_verified_v015_predecessor() -> None:
 def test_install_guidance_verifies_download_attestation_digest_and_no_build() -> None:
     install = INSTALL.read_text(encoding="utf-8")
     for contract in (
-        "gh release download v0.1.6",
+        "gh release download v0.1.8",
         "sha256sum --check SHA256SUMS",
         'gh attestation verify "$artifact"',
         "ANVA_SOURCE_PREDICATE_TYPE=https://github.com/RishavT/anva/attestations/source/v1",
         'gh attestation verify "oci://${ANVA_RELEASE_IMAGE}"',
         'docker pull "${ANVA_RELEASE_IMAGE}"',
         "docker compose up --no-build --wait",
-        "export ANVA_VERSION=0.1.6",
+        "export ANVA_VERSION=0.1.8",
+        'docker tag "${ANVA_RELEASE_IMAGE}" ghcr.io/rishavt/anva:0.1.8',
     ):
         assert contract in install
 
