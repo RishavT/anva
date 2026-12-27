@@ -38,21 +38,28 @@ fact or falsify the generator/schema contract.
 
 `release-build` obtains the runtime image from the Compose `api` build definition
 through BuildKit Bake and requires the Docker exporter to rewrite layer timestamps
-to `SOURCE_DATE_EPOCH`. The Dockerfile also removes timestamp-bearing apt logs and
-cache data and uv's installation-cache record. Those files are not runtime inputs;
+to `SOURCE_DATE_EPOCH`. The Dockerfile also removes the timestamp-bearing APK log
+and uv's installation-cache record. Those files are not runtime inputs;
 retaining them would make identical source builds produce different layer DiffIDs.
 Changing the source revision or another declared build input must still change the
 image identity.
 
-The runtime's exact Debian packages are resolved from a timestamped Debian snapshot,
-not the moving distribution mirrors. APT continues to verify Debian's signed archive
-metadata; only the snapshot's inevitably expired `Valid-Until` timestamp is disabled.
-The build verifies every installed package version with `dpkg-query` before removing
-APT metadata. To update the pins, select a snapshot timestamp at or after the desired
-package first appeared, change `DEBIAN_SNAPSHOT` and `OPENSSL_DEBIAN_VERSION` together,
-build from an empty project cache, and retain the successful build transcript plus the
-resulting OCI/build-input provenance and vulnerability scan. Never move only the
-snapshot timestamp or replace signature verification with `trusted=yes`.
+The runtime base is the digest-pinned `python:3.12-alpine` image. The only operating
+system packages changed on top of that digest are the security fixes named by the
+Dockerfile's `ALPINE_BUSYBOX_VERSION`, `ALPINE_SQLITE_VERSION`, and
+`ALPINE_KRB5_VERSION` arguments. Each is installed at one exact version from the
+Alpine release repositories already configured in the base image; `apk` continues to
+verify Alpine's signed repository index and package signatures, and the build verifies
+every installed version with `apk list --installed` before removing the APK log.
+Alpine keeps only the newest revision of a package in a release repository and offers
+no timestamped snapshot archive, so an exact pin fails closed: once Alpine publishes a
+newer revision the build stops instead of silently drifting. To update the
+pins, change the base-image digest and the `ALPINE_*_VERSION` pins together (drop a pin
+only when the new base digest already contains that version or newer), build from an
+empty project cache, and retain the successful build transcript plus the resulting
+OCI/build-input provenance and vulnerability scan. Never replace an exact version with
+a range or `apk upgrade`, and never bypass signature verification with
+`--allow-untrusted`.
 
 Schema-v1 manifests remain useful only as historical evidence. They are intentionally
 rejected by the release verifier and must be regenerated as schema v2 from the exact

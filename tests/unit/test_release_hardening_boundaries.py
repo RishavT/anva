@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -16,6 +17,54 @@ def _service(name: str) -> dict[str, object]:
     payload = cast(dict[str, object], yaml.safe_load(Path("compose.yaml").read_text()))
     services = cast(dict[str, dict[str, object]], payload["services"])
     return services[name]
+
+
+@pytest.mark.unit
+def test_object_storage_images_are_anonymous_digest_pins_with_image_native_tooling() -> None:
+    server = (
+        "cgr.dev/chainguard/minio:latest@sha256:"
+        "c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7"
+    )
+    client = (
+        "cgr.dev/chainguard/minio-client:latest@sha256:"
+        "6bca8665beeac562caf45207060372e49e24b60a94eded2107d78a10345852c3"
+    )
+    payload = cast(dict[str, object], yaml.safe_load(Path("compose.yaml").read_text()))
+    services = cast(dict[str, dict[str, object]], payload["services"])
+    by_image: dict[str, set[str]] = {server: set(), client: set()}
+    for name, service in services.items():
+        image = str(service.get("image", ""))
+        assert "quay.io/minio" not in image
+        assert "docker.io/minio" not in image
+        if "minio" in image:
+            by_image[image].add(name)
+    assert by_image[server] == {"minio", "test-minio"}
+    assert by_image[client] == {
+        "minio-init",
+        "backup-objects",
+        "restore-objects",
+        "test-minio-init",
+    }
+
+    # The server image ships bash but no curl; probe the same liveness endpoint natively.
+    for name in sorted(by_image[server]):
+        probe = cast(list[str], cast(dict[str, object], services[name]["healthcheck"])["test"])
+        assert probe[:3] == ["CMD", "bash", "-c"]
+        assert "curl" not in probe[3]
+        assert "/dev/tcp/127.0.0.1/9000" in probe[3]
+        assert "GET /minio/health/live HTTP/1.0" in probe[3]
+        assert "'HTTP/1.0 200'*|'HTTP/1.1 200'*) exit 0" in probe[3]
+        assert probe[3].endswith("exit 1")
+    # Existing installations hold root-owned object data written by the previous image.
+    assert services["minio"]["user"] == "0:0"
+    # The client image ships bash but no /bin/sh.
+    for name in sorted(by_image[client]):
+        assert services[name]["entrypoint"] == ["/bin/bash", "-eu", "-c"]
+    fault = cast(
+        dict[str, object], yaml.safe_load(Path("compose.drill.restore-fault.yaml").read_text())
+    )
+    fault_services = cast(dict[str, dict[str, object]], fault["services"])
+    assert fault_services["restore-objects"]["entrypoint"] == ["/bin/bash", "-eu", "-c"]
 
 
 @pytest.mark.unit
@@ -262,57 +311,92 @@ def test_docker_context_excludes_runtime_artifacts_but_keeps_release_inputs() ->
 
 
 @pytest.mark.unit
-def test_gnu_make_is_pinned_to_test_stage_only() -> None:
+def test_gnu_make_and_bash_are_pinned_to_test_stage_only() -> None:
     dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
     runtime = dockerfile.split("FROM base AS runtime\n", 1)[1].split("FROM base AS test\n", 1)[0]
     test_stage = dockerfile.split("FROM base AS test\n", 1)[1].split(
         "FROM test AS browser-test\n", 1
     )[0]
-    assert "make=" not in runtime
-    assert "make=4.4.1-2" in test_stage
-    assert "/var/log/dpkg.log" in test_stage
+    base = dockerfile.split("FROM base AS release-builder\n", 1)[0]
+    assert "make=" not in base + runtime
+    assert "bash=" not in base + runtime
+    assert "make=4.4.1-r4" in test_stage
+    assert "bash=5.3.9-r2" in test_stage
+    assert "/var/log/apk.log" in test_stage
 
 
 @pytest.mark.unit
-def test_runtime_debian_packages_use_a_signed_immutable_snapshot_and_verify_install() -> None:
+def test_runtime_alpine_packages_use_signed_exact_versions_and_verify_install() -> None:
     dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
-    base = dockerfile.split("FROM python:3.12-slim-trixie", 1)[1].split(
+    assert "python:3.12-slim" not in dockerfile
+    assert "apt-get" not in dockerfile
+    base = dockerfile.split("FROM python:3.12-alpine@sha256:", 1)[1].split(
         "ENV PYTHONDONTWRITEBYTECODE", 1
     )[0]
 
-    assert "ARG DEBIAN_SNAPSHOT=20260827T000000Z" in base
-    assert "ARG OPENSSL_DEBIAN_VERSION=3.5.7-1~deb13u2" in base
-    assert "snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT}/" in base
-    assert "snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}/" in base
-    assert base.count("check-valid-until=no") == 2
-    assert base.count("signed-by=/usr/share/keyrings/debian-archive-keyring.gpg") == 2
-    assert "Acquire::Check-Valid-Until" not in dockerfile
-    assert "/etc/apt/apt.conf.d/99snapshot" not in dockerfile
-    assert "trusted=yes" not in base
-    assert "apt-get upgrade" not in base
-    for package in ("libssl3t64", "openssl", "openssl-provider-legacy"):
-        assert f'"{package}=${{OPENSSL_DEBIAN_VERSION}}"' in base
-    assert 'apt-cache madison "${package}"' in base
-    assert "grep --fixed-strings --line-regexp" in base
-    assert "dpkg-query -W -f='${Version}'" in base
-    assert '"${package}")" = "${OPENSSL_DEBIAN_VERSION}"' in base
+    assert re.match(r"[0-9a-f]{64} AS base\n", base)
+    assert "ARG ALPINE_BUSYBOX_VERSION=1.38.0-r13" in base
+    assert "ARG ALPINE_SQLITE_VERSION=3.54.1-r1" in base
+    assert "ARG ALPINE_KRB5_VERSION=1.22.5-r0" in base
+    assert base.count("apk add --no-cache") == 1
+    for forbidden in (
+        "--allow-untrusted",
+        "--no-verify",
+        "--force",
+        "apk upgrade",
+        "apk update",
+        "--repository",
+        "/etc/apk/repositories",
+    ):
+        assert forbidden not in dockerfile
+    for package in ("busybox", "busybox-binsh", "ssl_client"):
+        assert f'"{package}=${{ALPINE_BUSYBOX_VERSION}}"' in base
+    assert '"sqlite-libs=${ALPINE_SQLITE_VERSION}"' in base
+    assert '"krb5-libs=${ALPINE_KRB5_VERSION}"' in base
+    assert 'apk list --installed "${package}"' in base
+    assert 'grep -q "^${package}-${ALPINE_BUSYBOX_VERSION} "' in base
+    assert 'grep -q "^sqlite-libs-${ALPINE_SQLITE_VERSION} "' in base
+    assert 'grep -q "^krb5-libs-${ALPINE_KRB5_VERSION} "' in base
 
 
 @pytest.mark.unit
-def test_snapshot_pin_update_workflow_preserves_reproducibility_and_signatures() -> None:
+def test_base_image_pip_is_removed_from_every_stage_and_never_reinstalled() -> None:
+    dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
+    base = dockerfile.split("FROM python:3.12-alpine@sha256:", 1)[1].split(
+        "ENV PYTHONDONTWRITEBYTECODE", 1
+    )[0]
+    for path in (
+        "/usr/local/lib/python3.12/site-packages/pip ",
+        "/usr/local/lib/python3.12/site-packages/pip-*.dist-info",
+        "/usr/local/lib/python3.12/ensurepip",
+        "/usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.12",
+    ):
+        assert path in base
+    assert "! python -m pip --version" in base
+    assert "! python -m ensurepip --version" in base
+    remainder = dockerfile.split("ENV PYTHONDONTWRITEBYTECODE", 1)[1]
+    for line in remainder.splitlines():
+        assert "pip install" not in line or "uv pip install" in line
+    assert "ensurepip" not in remainder
+    assert "--seed" not in dockerfile
+
+
+@pytest.mark.unit
+def test_alpine_pin_update_workflow_preserves_reproducibility_and_signatures() -> None:
     guidance = " ".join(
         Path("docs/releases/release-manifest.md").read_text(encoding="utf-8").split()
     )
 
     for requirement in (
-        "DEBIAN_SNAPSHOT",
-        "OPENSSL_DEBIAN_VERSION",
-        "change `DEBIAN_SNAPSHOT` and `OPENSSL_DEBIAN_VERSION` together",
+        "ALPINE_BUSYBOX_VERSION",
+        "ALPINE_SQLITE_VERSION",
+        "ALPINE_KRB5_VERSION",
+        "change the base-image digest and the `ALPINE_*_VERSION` pins together",
         "build from an empty project cache",
         "OCI/build-input provenance",
         "vulnerability scan",
-        "Never move only the snapshot timestamp",
-        "trusted=yes",
+        "fails closed",
+        "--allow-untrusted",
     ):
         assert requirement in guidance
 
@@ -368,10 +452,8 @@ def test_release_builder_locks_build_backends_and_packages_offline() -> None:
     assert "UV_COMPILE_BYTECODE=false uv pip install --no-cache --no-deps" in runtime
     assert 'rm "${dist_info}/uv_cache.json"' in runtime
     assert "uv_cache\\.json,|d'" in runtime
-    assert "/var/cache/ldconfig/aux-cache" in dockerfile
-    assert "/var/log/apt/history.log" in dockerfile
-    assert "/var/log/apt/term.log" in dockerfile
-    assert "/var/log/dpkg.log" in dockerfile
+    assert dockerfile.count("apk add --no-cache") == dockerfile.count("rm -f /var/log/apk.log")
+    assert dockerfile.count("rm -f /var/log/apk.log") == 3
 
     release_compose = cast(
         dict[str, object], yaml.safe_load(Path("compose.release.yaml").read_text())

@@ -1,10 +1,11 @@
 Anva
-Copyright (c) 2026 AI Soft Work. All rights reserved.
+Copyright (c) 2026 AI Soft Work
 
-Anva is source-available proprietary software; see LICENSE. The repository and
-release artifacts include third-party software governed by separate licenses.
-Those licenses apply only to their respective components and do not change the
-license of Anva.
+Anva is source-available software licensed under the MIT + No Capture License
+(MITNC-1.1, SPDX identifier LicenseRef-MITNC-1.1); see LICENSE. It is not OSI
+open source. The repository and release artifacts include third-party software
+governed by separate licenses. Those licenses apply only to their respective
+components and do not change the license of Anva.
 
 Direct runtime components include Django (BSD-3-Clause), Gunicorn (MIT),
 jsonschema (MIT), MCP Python SDK (MIT), pgvector-python (PostgreSQL), psycopg

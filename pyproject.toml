@@ -4,22 +4,23 @@ build-backend = "hatchling.build"
 
 [project]
 name = "anva"
-version = "0.1.7"
+version = "0.1.8"
 description = "The connective intelligence behind how organizations build."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-license = { text = "Proprietary" }
+license = "LicenseRef-MITNC-1.1"
+license-files = ["LICENSE"]
 authors = [{ name = "Anva" }]
 dependencies = [
-  "Django==5.2.13",
+  "Django==5.2.20",
   "gunicorn==23.0.0",
   "jsonschema[format]==4.25.1",
-  "mcp==1.28.1",
+  "mcp==1.30.0",
   "pgvector==0.5.0",
   "psycopg[binary]==3.2.9",
-  "PyJWT[crypto]==2.13.0",
+  "PyJWT[crypto]==2.15.0",
   "PyYAML==6.0.2",
-  "sqlparse==0.6.0",
+  "sqlparse==0.6.1",
   "uvicorn==0.35.0",
   "whitenoise==6.9.0",
 ]

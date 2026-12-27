@@ -46,6 +46,6 @@ roots; this document does not turn prose into evidence.
 ## Fix-forward boundary
 
 Current source is a post-v0.1.6 descendant. Its documentation and finalizer
-corrections do not change the immutable release above. `v0.1.7` is the next
-patch; it remains pending fresh source/tag identity, scans, risk decision,
+corrections do not change the immutable release above. `v0.1.7` was tagged but
+never published. `v0.1.8` is the next patch; it remains pending fresh source/tag identity, scans, risk decision,
 approvals, artifacts, attestations, publication, and install verification.

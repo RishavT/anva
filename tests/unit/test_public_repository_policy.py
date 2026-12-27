@@ -1,10 +1,13 @@
+import hashlib
 import json
 import re
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
 ACTION_USE = re.compile(r"^\s*-?\s*uses:\s*[^#\s]+@([^\s#]+)", re.MULTILINE)
 IMMUTABLE_SHA = re.compile(r"^[0-9a-f]{40}$")
+LICENCE_SHA256 = "e1a738d6acda1f9912032b268ac8522fbc696ade40eda13bee6aa5344d50825d"
 MARKDOWN_LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 
@@ -20,8 +23,43 @@ def test_required_public_repository_policies_are_present() -> None:
         "docs/security/history-rewrite-plan.json",
     }
     assert not [path for path in sorted(required) if not (ROOT / path).is_file()]
-    assert "All rights reserved" in (ROOT / "LICENSE").read_text(encoding="utf-8")
-    assert "open source" in (ROOT / "LICENSE").read_text(encoding="utf-8")
+
+
+def test_anva_licence_statements_agree_on_mitnc_1_1() -> None:
+    licence = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    assert licence.startswith(
+        "MIT + No Capture License (MITNC-1.1)\n"
+        "SPDX-License-Identifier: LicenseRef-MITNC-1.1\n"
+        "Source-Available License (Not OSI Open Source)\n"
+        "\n"
+        "Copyright (c) 2026 AI Soft Work\n"
+    )
+    assert hashlib.sha256(licence.encode("utf-8")).hexdigest() == LICENCE_SHA256
+    assert "Proprietary" not in licence
+    assert "All rights reserved" not in licence
+
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert project["license"] == "LicenseRef-MITNC-1.1"
+    assert project["license-files"] == ["LICENSE"]
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert 'org.opencontainers.image.licenses="LicenseRef-MITNC-1.1"' in dockerfile
+    assert "COPY pyproject.toml uv.lock README.md LICENSE ./" in dockerfile
+
+    notice = " ".join((ROOT / "NOTICE").read_text(encoding="utf-8").split())
+    assert "MIT + No Capture License (MITNC-1.1, SPDX identifier LicenseRef-MITNC-1.1)" in notice
+    assert "not OSI open source" in notice
+    assert "Release SBOMs are the authoritative inventory" in notice
+    for name in ("NOTICE", "README.md", "CONTRIBUTING.md", "pyproject.toml", "Dockerfile"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert "MITNC-1.1" in text, name
+        assert "proprietary software" not in text.lower(), name
+        assert "LicenseRef-Proprietary" not in text, name
+        assert "All rights reserved" not in text, name
+    policy = (ROOT / "docs/security/public-repository-policy.md").read_text(encoding="utf-8")
+    assert "MITNC-1.1" in policy
+    notes = " ".join((ROOT / "docs/releases/v0.1.8.md").read_text(encoding="utf-8").split())
+    assert "from v0.1.8 onward" in notes
+    assert "Earlier releases remain under their original terms" in notes
 
 
 def test_all_github_actions_are_pinned_to_immutable_shas() -> None:

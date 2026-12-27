@@ -27,7 +27,7 @@ from anva.contracts.catalog import EXAMPLES, SCHEMAS
 COMMIT = "d" * 40
 BUILD_INPUT = "b" * 64
 IMAGE_SHA = "e" * 64
-IMAGE_REFERENCE = "anva:0.1.7"
+IMAGE_REFERENCE = "anva:0.1.8"
 MANIFEST_PATH = Path("/protected/acceptance/launch-manifest.json")
 
 
@@ -191,18 +191,19 @@ def _compose(canary_value: str = "PRIVATE-CANARY") -> dict[str, object]:
         },
         "minio": {
             "image": (
-                "quay.io/minio/minio:RELEASE.2025-07-23T15-54-02Z@sha256:"
-                "d249d1fb6966de4d8ad26c04754b545205ff15a62e4fd19ebd0f26fa5baacbc0"
+                "cgr.dev/chainguard/minio:latest@sha256:"
+                "c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7"
             ),
             "networks": {"acceptance-backend": None},
+            "user": "0:0",
             "volumes": [
                 {"type": "volume", "source": "minio-data", "target": "/data", "volume": {}}
             ],
         },
         "minio-init": {
             "image": (
-                "quay.io/minio/mc:RELEASE.2025-07-21T05-28-08Z@sha256:"
-                "fb8f773eac8ef9d6da0486d5dec2f42f219358bcb8de579d1623d518c9ebd4cc"
+                "cgr.dev/chainguard/minio-client:latest@sha256:"
+                "6bca8665beeac562caf45207060372e49e24b60a94eded2107d78a10345852c3"
             ),
             "depends_on": {"minio": {"condition": "service_healthy", "required": True}},
             "networks": {"acceptance-backend": None},
@@ -354,7 +355,7 @@ def test_schema_service_inventory_matches_runtime_and_old_valid_manifest_is_acce
         expected_build_input_sha256="b" * 64,
         expected_package_sha256="c" * 64,
         expected_image_sha256="e" * 64,
-        expected_image_reference="anva:0.1.7",
+        expected_image_reference="anva:0.1.8",
         expected_service="acceptance-review-submit",
     )
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,35 @@ def test_uid_lane_build_and_helper_use_canonical_project_version() -> None:
     assert command.index("ANVA_VERSION=") < command.index("docker compose")
     assert "--env ANVA_VERSION \\\n" in command
     assert "--env ANVA_VERSION=" not in command
+
+
+@pytest.mark.unit
+def test_uid_lane_uses_the_pinned_static_docker_cli_stage_not_host_binaries() -> None:
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["compose-checks"]["steps"]
+    command = next(
+        step["run"]
+        for step in steps
+        if step.get("name") == "Verify acceptance UID permissions on protected binds"
+    )
+    build = "docker build --target docker-test --tag anva-tests-docker-test:latest ."
+    assert command.index(build) < command.index("docker run --rm")
+    assert "anva-tests-docker-test:latest \\\n" in command
+    assert "--volume /var/run/docker.sock:/var/run/docker.sock" in command
+    assert "/usr/bin/docker" not in command
+    assert "cli-plugins" not in command
+
+    dockerfile = (WORKFLOW.parents[2] / "Dockerfile").read_text(encoding="utf-8")
+    assert re.search(
+        r"^FROM docker:[0-9.]+-cli@sha256:[0-9a-f]{64} AS docker-cli$", dockerfile, re.M
+    )
+    stage = dockerfile.split("FROM test AS docker-test\n", 1)[1]
+    assert "FROM " not in stage
+    assert "COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker" in stage
+    assert "/usr/local/libexec/docker/cli-plugins/docker-compose" in stage
+    for other in ("FROM base AS runtime\n", "FROM base AS test\n", "FROM test AS browser-test\n"):
+        body = dockerfile.split(other, 1)[1].split("\nFROM ", 1)[0]
+        assert "docker-cli" not in body
 
 
 @pytest.mark.unit

@@ -43,7 +43,8 @@ image-risk decision.
 - The verified v0.1.5 digest is the rollback predecessor only when its declared
   schema boundary is compatible. Migration `core.0019` remains the internal
   pre-MVP-013 rehearsal source.
-- `v0.1.7` is the next fix-forward patch. It has no compatibility claim until a
+- `v0.1.7` was tagged but never published and has no compatibility claim.
+  `v0.1.8` is the next fix-forward patch. It has no compatibility claim until a
   separately reviewed candidate tests the current server against the v0.1.6
   skill/package boundary and documents any intentional incompatibility.
 

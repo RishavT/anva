@@ -33,14 +33,14 @@ def test_candidate_workflow_keeps_published_v016_install_guidance() -> None:
     for document in (INSTALL, RELEASE, READINESS, NOTES):
         text = document.read_text(encoding="utf-8")
         assert "v0.1.6" in text
-    assert "ANVA_VERSION: 0.1.7" in workflow
-    assert "default: v0.1.7" in workflow
-    assert "group: release-v0.1.7" in workflow
+    assert "ANVA_VERSION: 0.1.8" in workflow
+    assert "default: v0.1.8" in workflow
+    assert "group: release-v0.1.8" in workflow
     assert "ANVA_SOURCE_VERSION=0.1.6" in INSTALL.read_text(encoding="utf-8")
     assert "anva-install-0.1.6.tar.gz" in INSTALL.read_text(encoding="utf-8")
 
 
-def test_published_v016_records_are_current_and_prepare_v017_fix_forward() -> None:
+def test_published_v016_records_are_current_and_prepare_v018_fix_forward() -> None:
     source = "e89b06aed8207cc32eee0eeebde4a2731f0c0203"
     image = (
         "ghcr.io/rishavt/anva@sha256:"
@@ -53,7 +53,12 @@ def test_published_v016_records_are_current_and_prepare_v017_fix_forward() -> No
             assert value in text, f"{document.name} is missing {value}"
     for document in (README, NOTES, READINESS, CHECKLIST, COMPATIBILITY):
         text = document.read_text(encoding="utf-8")
-        assert "v0.1.7" in text, f"{document.name} lacks the fix-forward version"
+        assert "v0.1.7" in text, f"{document.name} lacks the unpublished v0.1.7 record"
+    for document in (README, READINESS, CHECKLIST, COMPATIBILITY, MATRIX, MVP_SUMMARY):
+        text = " ".join(document.read_text(encoding="utf-8").split())
+        assert "v0.1.8" in text, f"{document.name} lacks the fix-forward version"
+        assert "`v0.1.7` is the next" not in text
+        assert "tagged but never published" in text
     assert "12 public assets" in NOTES.read_text(encoding="utf-8")
 
 
@@ -156,31 +161,63 @@ def test_published_docs_explain_build_stage_publication_status_semantics() -> No
     assert "build-stage" in notes
 
 
-def test_runtime_build_and_compose_defaults_agree_on_v017() -> None:
+def test_runtime_build_and_compose_defaults_agree_on_v018() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert project["project"]["version"] == "0.1.7"
-    assert '__version__ = "0.1.7"' in (ROOT / "src/anva/__init__.py").read_text()
-    assert "ANVA_VERSION ?= 0.1.7" in (ROOT / "Makefile").read_text()
-    assert "ARG ANVA_VERSION=0.1.7" in (ROOT / "Dockerfile").read_text()
+    assert project["project"]["version"] == "0.1.8"
+    assert '__version__ = "0.1.8"' in (ROOT / "src/anva/__init__.py").read_text()
+    assert "ANVA_VERSION ?= 0.1.8" in (ROOT / "Makefile").read_text()
+    assert "cp docs/releases/v0.1.8.md /release/RELEASE_NOTES.md" in (ROOT / "Makefile").read_text()
+    assert "ARG ANVA_VERSION=0.1.8" in (ROOT / "Dockerfile").read_text()
     for name in ("compose.yaml", "compose.acceptance.yaml", "compose.acceptance.case.yaml"):
         text = (ROOT / name).read_text(encoding="utf-8")
         assert "ANVA_VERSION:-0.1.0" not in text
-        assert "ANVA_VERSION:-0.1.7" in text
+        assert "ANVA_VERSION:-0.1.7" not in text
+        assert "ANVA_VERSION:-0.1.8" in text
 
 
-def test_v017_candidate_records_are_pending_and_do_not_replay_old_approval() -> None:
-    notes = (ROOT / "docs/releases/v0.1.7.md").read_text()
-    checklist = (ROOT / "docs/releases/v0.1.7-checklist.md").read_text()
-    procedure = (ROOT / "docs/releases/github-native-v0.1.7.md").read_text()
+def test_v018_candidate_records_are_pending_and_do_not_replay_old_approval() -> None:
+    notes = (ROOT / "docs/releases/v0.1.8.md").read_text()
+    checklist = (ROOT / "docs/releases/v0.1.8-checklist.md").read_text()
+    procedure = (ROOT / "docs/releases/github-native-v0.1.8.md").read_text()
     assert "candidate preparation" in notes
     assert "pending" in notes
-    assert "No v0.1.6 risk decision or approval authorizes v0.1.7" in notes
+    assert "No v0.1.6 risk decision or approval authorizes v0.1.8" in notes
+    assert "nothing from the failed v0.1.7 run may be replayed" in " ".join(notes.split())
+    for change in (
+        "python:3.12-alpine",
+        "cgr.dev/chainguard/minio",
+        "cgr.dev/chainguard/minio-client",
+        "#179",
+        "#178",
+        "Django 5.2.13 to 5.2.20",
+    ):
+        assert change in " ".join(notes.split())
     assert "- [x]" not in checklist
     assert "all 31 committed public acceptance cases" in checklist
     assert "context-free manual assurance review" in checklist
-    assert '-f tag=v0.1.7 -f source_commit="$ANVA_SOURCE_COMMIT"' in procedure
+    assert '-f tag=v0.1.8 -f source_commit="$ANVA_SOURCE_COMMIT"' in procedure
     assert "consumer install guidance continues" in procedure
     assert "published v0.1.6" in procedure
+
+
+def test_v017_records_are_retained_as_tagged_but_unpublished_history() -> None:
+    source = "d84432b62b5c7d1390c1b186c0b54e67350fb088"
+    notes = " ".join((ROOT / "docs/releases/v0.1.7.md").read_text().split())
+    checklist = " ".join((ROOT / "docs/releases/v0.1.7-checklist.md").read_text().split())
+    procedure = " ".join((ROOT / "docs/releases/github-native-v0.1.7.md").read_text().split())
+    readiness = " ".join(READINESS.read_text(encoding="utf-8").split())
+    assert notes.startswith("# Anva v0.1.7 — tagged, unpublished")
+    for text in (notes, checklist, readiness):
+        assert source in text
+    for text in (notes, checklist, procedure, readiness):
+        assert "tagged but never published" in text
+    assert "34689314723" in notes
+    assert "34689314723" in readiness
+    assert "No v0.1.7 GitHub Release exists" in notes
+    assert "No v0.1.6 risk decision or approval authorizes v0.1.7" in notes
+    assert "- [x]" not in checklist
+    assert "v0.1.8-checklist.md" in checklist
+    assert "github-native-v0.1.8.md" in procedure
 
 
 def test_release_docs_require_separate_exact_source_and_human_risk_approval() -> None:

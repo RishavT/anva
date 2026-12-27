@@ -225,8 +225,8 @@ install runbook; source-checkout installation remains available as a fallback.
 See the [v0.1.6 release notes](docs/releases/v0.1.6.md), [compatibility
 matrix](docs/releases/compatibility.md), and [current readiness
 audit](docs/releases/current-release-readiness.md) for the exact published
-identity, completed operator gate, limitations, and the separate `v0.1.7`
-fix-forward preparation boundary. Published `v0.1.5` remains the verified
+identity, completed operator gate, limitations, and the separate `v0.1.8`
+fix-forward preparation boundary (`v0.1.7` was tagged but never published). Published `v0.1.5` remains the verified
 rollback predecessor where schema compatibility permits it.
 
 After a test or drill, remove only the named task project with `make test-down`
@@ -352,7 +352,8 @@ acceptance criteria remain the authority for incremental delivery.
 
 ## License, support, and contributions
 
-Anva is source-available proprietary software, not open-source software. See [LICENSE](LICENSE)
+Anva is source-available software under the MIT + No Capture License (MITNC-1.1,
+`LicenseRef-MITNC-1.1`), not OSI open-source software. See [LICENSE](LICENSE)
 and [NOTICE](NOTICE) before using or distributing it. Product support is described in
 [SUPPORT.md](SUPPORT.md), security reports must follow [SECURITY.md](SECURITY.md), and proposed
 changes must follow [CONTRIBUTING.md](CONTRIBUTING.md).

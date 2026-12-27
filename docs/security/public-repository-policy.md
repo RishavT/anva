@@ -1,7 +1,8 @@
 # Public repository content policy
 
 The public Anva repository contains only material needed to understand, build,
-test, review, and install the product under the proprietary `LICENSE`.
+test, review, and install the product under the source-available MITNC-1.1
+`LICENSE`.
 
 ## Allowed tracked content
 
