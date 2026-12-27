@@ -24,7 +24,13 @@ RUN apk add --no-cache \
          | grep -q "^sqlite-libs-${ALPINE_SQLITE_VERSION} " \
     && apk list --installed krb5-libs \
          | grep -q "^krb5-libs-${ALPINE_KRB5_VERSION} " \
-    && rm -f /var/log/apk.log
+    && rm -f /var/log/apk.log \
+    && rm -rf /usr/local/lib/python3.12/site-packages/pip \
+       /usr/local/lib/python3.12/site-packages/pip-*.dist-info \
+       /usr/local/lib/python3.12/ensurepip \
+       /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.12 \
+    && ! python -m pip --version 2>/dev/null \
+    && ! python -m ensurepip --version 2>/dev/null
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

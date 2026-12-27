@@ -360,6 +360,28 @@ def test_runtime_alpine_packages_use_signed_exact_versions_and_verify_install() 
 
 
 @pytest.mark.unit
+def test_base_image_pip_is_removed_from_every_stage_and_never_reinstalled() -> None:
+    dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
+    base = dockerfile.split("FROM python:3.12-alpine@sha256:", 1)[1].split(
+        "ENV PYTHONDONTWRITEBYTECODE", 1
+    )[0]
+    for path in (
+        "/usr/local/lib/python3.12/site-packages/pip ",
+        "/usr/local/lib/python3.12/site-packages/pip-*.dist-info",
+        "/usr/local/lib/python3.12/ensurepip",
+        "/usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.12",
+    ):
+        assert path in base
+    assert "! python -m pip --version" in base
+    assert "! python -m ensurepip --version" in base
+    remainder = dockerfile.split("ENV PYTHONDONTWRITEBYTECODE", 1)[1]
+    for line in remainder.splitlines():
+        assert "pip install" not in line or "uv pip install" in line
+    assert "ensurepip" not in remainder
+    assert "--seed" not in dockerfile
+
+
+@pytest.mark.unit
 def test_alpine_pin_update_workflow_preserves_reproducibility_and_signatures() -> None:
     guidance = " ".join(
         Path("docs/releases/release-manifest.md").read_text(encoding="utf-8").split()
