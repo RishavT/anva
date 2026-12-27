@@ -352,7 +352,8 @@ acceptance criteria remain the authority for incremental delivery.
 
 ## License, support, and contributions
 
-Anva is source-available proprietary software, not open-source software. See [LICENSE](LICENSE)
+Anva is source-available software under the MIT + No Capture License (MITNC-1.1,
+`LicenseRef-MITNC-1.1`), not OSI open-source software. See [LICENSE](LICENSE)
 and [NOTICE](NOTICE) before using or distributing it. Product support is described in
 [SUPPORT.md](SUPPORT.md), security reports must follow [SECURITY.md](SECURITY.md), and proposed
 changes must follow [CONTRIBUTING.md](CONTRIBUTING.md).

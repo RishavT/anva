@@ -1,8 +1,9 @@
 # Contributing to Anva
 
-Thank you for your interest in Anva. This is a source-available proprietary
-project, not an open-source project. Opening an issue or pull request does not
-grant rights under the Anva license.
+Thank you for your interest in Anva. This is a source-available project
+licensed under the MIT + No Capture License (MITNC-1.1); it is not an OSI
+open-source project. Opening an issue or pull request does not grant rights
+beyond those in the Anva [LICENSE](LICENSE).
 
 ## Issues and pull requests
 

@@ -8,7 +8,8 @@ version = "0.1.8"
 description = "The connective intelligence behind how organizations build."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-license = { text = "Proprietary" }
+license = "LicenseRef-MITNC-1.1"
+license-files = ["LICENSE"]
 authors = [{ name = "Anva" }]
 dependencies = [
   "Django==5.2.20",

@@ -40,7 +40,7 @@ RUN addgroup -g 10001 anva \
 
 WORKDIR /app
 COPY --from=uv /uv /uvx /bin/
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock README.md LICENSE ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev
 
@@ -79,7 +79,7 @@ LABEL org.opencontainers.image.title="Anva" \
     org.opencontainers.image.version=${ANVA_VERSION} \
     org.opencontainers.image.revision=${ANVA_REVISION} \
     org.opencontainers.image.source=${ANVA_SOURCE} \
-    org.opencontainers.image.licenses="LicenseRef-Proprietary"
+    org.opencontainers.image.licenses="LicenseRef-MITNC-1.1"
 CMD ["gunicorn", "anva.config.wsgi:application", "--bind=0.0.0.0:8000", "--access-logfile=/dev/null", "--error-logfile=-"]
 
 FROM base AS test
